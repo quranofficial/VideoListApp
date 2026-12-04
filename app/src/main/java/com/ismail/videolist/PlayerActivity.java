@@ -1,6 +1,8 @@
 package com.ismail.videolist;
 
 import android.content.pm.ActivityInfo;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
@@ -19,6 +21,15 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String source = getIntent().getStringExtra("url");
+        if (isYouTubeUrl(source)) {
+            try {
+                Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(source));
+                startActivity(view);
+            } catch (Exception e) { finish(); return; }
+            finish();
+            return;
+        }
         pv = new PlayerView(this);
         pv.setBackgroundColor(0xFF000000);
         setContentView(pv);
@@ -29,6 +40,16 @@ public class PlayerActivity extends AppCompatActivity {
         player.setMediaItem(MediaItem.fromUri(getIntent().getStringExtra("url")));
         player.prepare();
         player.play();
+    }
+
+    boolean isYouTubeUrl(String url) {
+        try {
+            String host = Uri.parse(url).getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(java.util.Locale.ROOT);
+            return host.equals("youtube.com") || host.endsWith(".youtube.com")
+                || host.equals("youtu.be") || host.endsWith(".youtu.be");
+        } catch (Exception e) { return false; }
     }
 
     void setFs(boolean on) {
