@@ -1,81 +1,16 @@
 package com.ismail.videolist;
-
-import android.content.pm.ActivityInfo;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Bundle;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.ui.PlayerView;
-
-@UnstableApi
-public class PlayerActivity extends AppCompatActivity {
-    ExoPlayer player;
-    PlayerView pv;
-
-    @Override
-    protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        String source = getIntent().getStringExtra("url");
-        if (isYouTubeUrl(source)) {
-            try {
-                Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(source));
-                startActivity(view);
-            } catch (Exception e) { finish(); return; }
-            finish();
-            return;
-        }
-        pv = new PlayerView(this);
-        pv.setBackgroundColor(0xFF000000);
-        setContentView(pv);
-        player = new ExoPlayer.Builder(this).build();
-        pv.setPlayer(player);
-        pv.setControllerShowTimeoutMs(3000);
-        pv.setFullscreenButtonClickListener(this::setFs);
-        player.setMediaItem(MediaItem.fromUri(getIntent().getStringExtra("url")));
-        player.prepare();
-        player.play();
-    }
-
-    boolean isYouTubeUrl(String url) {
-        try {
-            String host = Uri.parse(url).getHost();
-            if (host == null) return false;
-            host = host.toLowerCase(java.util.Locale.ROOT);
-            return host.equals("youtube.com") || host.endsWith(".youtube.com")
-                || host.equals("youtu.be") || host.endsWith(".youtu.be");
-        } catch (Exception e) { return false; }
-    }
-
-    void setFs(boolean on) {
-        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (on) {
-            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            c.hide(WindowInsetsCompat.Type.systemBars());
-        } else {
-            c.show(WindowInsetsCompat.Type.systemBars());
-        }
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        if (player != null) player.pause();
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (player != null) {
-            player.release();
-            player = null;
-        }
-    }
+import android.content.pm.ActivityInfo;import android.os.Bundle;import android.content.Intent;import android.net.Uri;import android.view.View;import androidx.appcompat.app.AppCompatActivity;import androidx.core.view.WindowCompat;import androidx.core.view.WindowInsetsCompat;import androidx.core.view.WindowInsetsControllerCompat;import androidx.media3.common.MediaItem;import androidx.media3.common.Player;import androidx.media3.common.util.UnstableApi;import androidx.media3.exoplayer.ExoPlayer;import androidx.media3.ui.PlayerView;
+@UnstableApi public class PlayerActivity extends AppCompatActivity{
+ ExoPlayer player;PlayerView pv;String key="";boolean live=false;
+ @Override protected void onCreate(Bundle b){super.onCreate(b);String source=getIntent().getStringExtra("url");live=getIntent().getBooleanExtra("live",false);key=getIntent().getStringExtra("video_key");if(source==null||source.trim().isEmpty()){finish();return;}if(isYouTubeUrl(source)){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(source)));}catch(Exception ignored){}finish();return;}
+ pv=new PlayerView(this);pv.setBackgroundColor(0xFF000000);pv.setUseController(true);pv.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);pv.setControllerShowTimeoutMs(3500);pv.setKeepScreenOn(true);setContentView(pv);
+ player=new ExoPlayer.Builder(this).build();pv.setPlayer(player);pv.setMediaItem(MediaItem.fromUri(source));player.addListener(new Player.Listener(){@Override public void onPlaybackStateChanged(int state){if(state==Player.STATE_ENDED&&!live&&key!=null&&!key.isEmpty())getSharedPreferences("vk_local",0).edit().remove("pos_"+key).apply();}});
+ player.prepare();if(!live&&key!=null&&!key.isEmpty()){long pos=getSharedPreferences("vk_local",0).getLong("pos_"+key,getIntent().getLongExtra("resume",0));if(pos>0)player.seekTo(pos);}player.play();pv.setFullscreenButtonClickListener(this::setFs);
+ }
+ boolean isYouTubeUrl(String u){try{String h=Uri.parse(u).getHost();if(h==null)return false;h=h.toLowerCase(java.util.Locale.ROOT);return h.equals("youtube.com")||h.endsWith(".youtube.com")||h.equals("youtu.be")||h.endsWith(".youtu.be");}catch(Exception e){return false;}}
+ void setFs(boolean on){setRequestedOrientation(on?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);WindowInsetsControllerCompat c=WindowCompat.getInsetsController(getWindow(),getWindow().getDecorView());if(on){c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);c.hide(WindowInsetsCompat.Type.systemBars());}else c.show(WindowInsetsCompat.Type.systemBars());}
+ @Override protected void onPause(){super.onPause();savePosition();if(player!=null)player.pause();}
+ void savePosition(){if(!live&&player!=null&&key!=null&&!key.isEmpty()){long p=player.getCurrentPosition();if(p>0)getSharedPreferences("vk_local",0).edit().putLong("pos_"+key,p).apply();}}
+ @Override protected void onStop(){super.onStop();if(player!=null)player.pause();}
+ @Override protected void onDestroy(){savePosition();super.onDestroy();if(player!=null){player.release();player=null;}}
 }
