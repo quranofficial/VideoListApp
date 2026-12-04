@@ -41,11 +41,13 @@ import android.app.*;import android.content.*;import android.content.pm.Activity
   if(!live){
    LinearLayout displayModes=new LinearLayout(this);displayModes.setGravity(Gravity.CENTER);displayModes.setOrientation(LinearLayout.HORIZONTAL);displayModes.setPadding(0,0,0,dp(10));
    TextView fill=modeBtn("FILL",false),fit=modeBtn("FIT",true),zoom=modeBtn("ZOOM",false);
-   LinearLayout.LayoutParams fitParams=new LinearLayout.LayoutParams(0,dp(38),1);fitParams.setMargins(dp(3),0,dp(3),0);LinearLayout.LayoutParams zoomParams=new LinearLayout.LayoutParams(0,dp(38),1);zoomParams.setMargins(dp(3),0,dp(3),0);LinearLayout.LayoutParams fullParams=new LinearLayout.LayoutParams(0,dp(38),1);fullParams.setMargins(dp(3),0,dp(3),0);
-   displayModes.addView(fit,fitParams);displayModes.addView(zoom,zoomParams);displayModes.addView(full,fullParams);bottom.addView(displayModes);
-   fit.setOnClickListener(v->{setVideoResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);fit.setBackground(modeBackground(true));zoom.setBackground(modeBackground(false));fit.setTextColor(0xFFBAE6FD);zoom.setTextColor(0xFFE2E8F0);full.setText("FULL SCREEN");full.setTextColor(0xFFE2E8F0);});
-   zoom.setOnClickListener(v->{setVideoResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);zoom.setBackground(modeBackground(true));fit.setBackground(modeBackground(false));zoom.setTextColor(0xFFBAE6FD);fit.setTextColor(0xFFE2E8F0);full.setText("FULL SCREEN");full.setTextColor(0xFFE2E8F0);});
-   full.setOnClickListener(v->{setFs(!fullscreen);full.setText(fullscreen?"EXIT FULL":"FULL SCREEN");full.setBackground(modeBackground(fullscreen));full.setTextColor(fullscreen?0xFFBAE6FD:0xFFE2E8F0);});
+   LinearLayout.LayoutParams fillParams=new LinearLayout.LayoutParams(0,dp(42),1);fillParams.setMargins(dp(4),0,dp(4),0);
+   LinearLayout.LayoutParams fitParams=new LinearLayout.LayoutParams(0,dp(42),1);fitParams.setMargins(dp(4),0,dp(4),0);
+   LinearLayout.LayoutParams zoomParams=new LinearLayout.LayoutParams(0,dp(42),1);zoomParams.setMargins(dp(4),0,dp(4),0);
+   displayModes.addView(fill,fillParams);displayModes.addView(fit,fitParams);displayModes.addView(zoom,zoomParams);bottom.addView(displayModes);
+   fill.setOnClickListener(v->{setVideoResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);fill.setBackground(modeBackground(true));fit.setBackground(modeBackground(false));zoom.setBackground(modeBackground(false));fill.setTextColor(0xFFBAE6FD);fit.setTextColor(0xFFE2E8F0);zoom.setTextColor(0xFFE2E8F0);});
+   fit.setOnClickListener(v->{setVideoResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);fit.setBackground(modeBackground(true));fill.setBackground(modeBackground(false));zoom.setBackground(modeBackground(false));fit.setTextColor(0xFFBAE6FD);fill.setTextColor(0xFFE2E8F0);zoom.setTextColor(0xFFE2E8F0);});
+   zoom.setOnClickListener(v->{setVideoResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);zoom.setBackground(modeBackground(true));fill.setBackground(modeBackground(false));fit.setBackground(modeBackground(false));zoom.setTextColor(0xFFBAE6FD);fill.setTextColor(0xFFE2E8F0);fit.setTextColor(0xFFE2E8F0);});
   }
   LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setOrientation(LinearLayout.HORIZONTAL);
   if(live){TextView prev=btn("⏮");controls.addView(prev,new LinearLayout.LayoutParams(0,dp(48),1));prev.setOnClickListener(v->switchChannel(-1));}
