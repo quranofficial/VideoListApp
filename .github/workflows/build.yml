@@ -5,11 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip and set DB url
+      - name: Set Firebase database URL
         run: |
-          unzip -o project.zip -d proj
           URL=$(tr -d ' \r\n' < db_url.txt | sed 's:/*$::')
-          sed -i "s|YOUR_DB_URL|$URL|" proj/app/src/main/java/com/ismail/videolist/MainActivity.java
+          sed -i "s|YOUR_DB_URL|$URL|" app/src/main/java/com/ismail/videolist/MainActivity.java
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,8 +18,7 @@ jobs:
           gradle-version: 8.7
       - name: Build
         run: gradle assembleDebug
-        working-directory: proj
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: proj/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
