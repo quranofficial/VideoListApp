@@ -2,6 +2,9 @@ package com.ismail.videolist;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.app.DownloadManager;
+import android.net.Uri;
+import android.os.Environment;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -224,6 +227,36 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+
+    void downloadVideo(Video v) {
+        try {
+            String clean = v.name.replaceAll("[/\\\\:*?\\\"<>|]", "_").trim();
+            if (clean.isEmpty()) clean = "Video";
+            String path = Uri.parse(v.url).getLastPathSegment();
+            String ext = ".mp4";
+            if (path != null && path.matches("(?i).*\\\\.(mp4|mkv|webm|mov|mp3|m4v|m3u8)$")) {
+                ext = path.substring(path.lastIndexOf('.'));
+            }
+            if (!clean.toLowerCase(Locale.ROOT).endsWith(ext.toLowerCase(Locale.ROOT))) clean += ext;
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(v.url));
+            request.setTitle(v.name);
+            request.setDescription("Video Kurdish - Downloads");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, clean);
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service unavailable");
+            manager.enqueue(request);
+            toast("داگرتن دەستی پێکرد؛ لە فۆڵدەری Downloads دەیدۆزیتەوە");
+            if (v.url.toLowerCase(Locale.ROOT).contains(".m3u8")) {
+                toast("ئاگاداری: لینکی HLS ـە؛ تەنها پلەیلیستەکە دادەبەزێت، نەک هەموو ڤیدیۆکە");
+            }
+        } catch (Exception e) {
+            toast("داگرتن دەست پێ نەکرد: " + e.getMessage());
+        }
+    }
+
     void confirmDelete(Video v) {
         new AlertDialog.Builder(this)
             .setTitle("سڕینەوەی ڤیدیۆ")
@@ -310,9 +343,23 @@ public class MainActivity extends AppCompatActivity {
             text.addView(name); LinearLayout.LayoutParams s=lp(-1,-2); s.topMargin=dp(7); text.addView(subtitle,s);
             LinearLayout.LayoutParams h=lp(-1,-2); h.topMargin=dp(6); text.addView(hint,h);
             card.addView(text,new LinearLayout.LayoutParams(0,-2,1));
+            TextView download=label("↓",22,Color.WHITE,true);
+            download.setGravity(Gravity.CENTER);
+            download.setContentDescription("Download " + v.name);
+            download.setBackground(shape(Color.rgb(6,95,70),15));
+            card.addView(download,lp(48,54));
+            LinearLayout.LayoutParams playLp = lp(54,54);
+            playLp.leftMargin = dp(8);
             TextView play=label("▶",22,Color.WHITE,true);
             play.setGravity(Gravity.CENTER); play.setBackground(shape(Color.rgb(51,65,85),15));
-            card.addView(play,lp(62,62));
+            card.addView(play,playLp);
+            download.setOnClickListener(view -> downloadVideo(v));
+            play.setOnClickListener(view -> {
+                Intent in = new Intent(MainActivity.this, PlayerActivity.class);
+                in.putExtra("url", v.url);
+                in.putExtra("name", v.name);
+                startActivity(in);
+            });
             return card;
         }
     }
