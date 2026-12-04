@@ -63,7 +63,7 @@ import android.app.*;import android.content.*;import android.content.pm.Activity
   setContentView(root);
   root.setOnClickListener(v->showControls(!controlsVisible));pv.setOnClickListener(v->showControls(!controlsVisible));
   DefaultLoadControl loadControl=new DefaultLoadControl.Builder().setBufferDurationsMs(15000,60000,2500,6000).setPrioritizeTimeOverSizeThresholds(true).build();
-  DefaultHttpDataSource.Factory httpFactory=new DefaultHttpDataSource.Factory().setUserAgent("VideoKurdish/2.0").setConnectTimeoutMs(15000).setReadTimeoutMs(30000).setAllowCrossProtocolRedirects(true);
+  DefaultHttpDataSource.Factory httpFactory=new DefaultHttpDataSource.Factory().setUserAgent("TVStreamManager VideoKurdish/2.0").setConnectTimeoutMs(15000).setReadTimeoutMs(30000).setAllowCrossProtocolRedirects(true);
   DefaultDataSource.Factory dataFactory=new DefaultDataSource.Factory(this,httpFactory);
   player=new ExoPlayer.Builder(this).setLoadControl(loadControl).setMediaSourceFactory(new DefaultMediaSourceFactory(dataFactory)).build();pv.setPlayer(player);
   player.addListener(new Player.Listener(){
