@@ -252,6 +252,22 @@ public class MainActivity extends AppCompatActivity {
 
 
     void downloadVideo(Video v) {
+        if (isYouTubeUrl(v.url)) {
+            new AlertDialog.Builder(this)
+                .setTitle("YouTube Downloader")
+                .setMessage("ئەم لینکە YouTube ـە. Video Kurdish ناتوانێت بە شێوەی ڕەسمی لینکی YouTube بگۆڕێت بۆ MP4 یان کوالێتییەکانی 360p / 720p / 1080p. ئەگەر ڤیدیۆکە هی خۆتە یان مۆڵەتی داگرتنت هەیە، لە YouTube Studio دایبگرە و پاشان وەک فایلێکی MP4 زیادیکە بۆ کتێبخانەی هاوبەش.")
+                .setNegativeButton("داخستن", null)
+                .setNeutralButton("کردنەوەی YouTube", (d,w) -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(v.url))); }
+                    catch (Exception e) { toast("نەتوانرا YouTube بکرێتەوە"); }
+                })
+                .setPositiveButton("YouTube Studio", (d,w) -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://studio.youtube.com/"))); }
+                    catch (Exception e) { toast("نەتوانرا YouTube Studio بکرێتەوە"); }
+                })
+                .show();
+            return;
+        }
         try {
             String clean = v.name.replaceAll("[/\\\\:*?\\\"<>|]", "_").trim();
             if (clean.isEmpty()) clean = "Video";
