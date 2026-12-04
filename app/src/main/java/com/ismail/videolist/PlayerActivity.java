@@ -7,20 +7,69 @@ import android.app.*;import android.content.*;import android.content.pm.Activity
  int dp(float x){return(int)(x*getResources().getDisplayMetrics().density+.5f);}GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
  TextView btn(String s){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(14);t.setTypeface(null,1);t.setGravity(Gravity.CENTER);t.setPadding(dp(11),dp(9),dp(11),dp(9));t.setBackground(bg(0xCC172033,12));t.setFocusable(true);t.setFocusableInTouchMode(false);return t;}
  @Override protected void onCreate(Bundle b){super.onCreate(b);source=getIntent().getStringExtra("url");live=getIntent().getBooleanExtra("live",false);key=getIntent().getStringExtra("video_key");name=getIntent().getStringExtra("name");if(name==null)name=live?"LIVE TV":"Video Kurdish";channelId=getIntent().getStringExtra("channel_id");if(source==null||source.trim().isEmpty()){finish();return;}if(isYouTubeUrl(source)){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(source)));}catch(Exception ignored){}finish();return;}brightness=getPreferences(0).getFloat("brightness",.65f);buildPlayer();if(live)loadChannels();}
- void buildPlayer(){root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);pv=new PlayerView(this);pv.setBackgroundColor(Color.BLACK);pv.setUseController(false);pv.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);pv.setKeepScreenOn(true);root.addView(pv,new FrameLayout.LayoutParams(-1,-1));overlay=new FrameLayout(this);overlay.setFocusable(false);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(10),dp(8),dp(10),dp(8));top.setBackground(bg(0xB8000000,14));FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.setMargins(dp(10),dp(10),dp(10),0);overlay.addView(top,tp);
- TextView back=btn("‹");top.addView(back);back.setOnClickListener(v->finish());LinearLayout names=new LinearLayout(this);names.setOrientation(1);names.setPadding(dp(10),0,dp(8),0);title=new TextView(this);title.setText(name);title.setTextColor(-1);title.setTextSize(15);title.setTypeface(null,1);subtitle=new TextView(this);subtitle.setText(live?"● LIVE":"VIDEO");subtitle.setTextColor(0xFF34D399);subtitle.setTextSize(10);names.addView(title);names.addView(subtitle);top.addView(names,new LinearLayout.LayoutParams(0,-2,1));if(live){TextView list=btn("☷ لیست");top.addView(list);list.setOnClickListener(v->showChannelList());}
- bottom=new LinearLayout(this);bottom.setGravity(Gravity.CENTER);bottom.setPadding(dp(8),dp(8),dp(8),dp(8));bottom.setBackground(bg(0xB8000000,16));FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);bp.setMargins(dp(10),0,dp(10),dp(10));overlay.addView(bottom,bp);
- if(!live){LinearLayout seekPanel=new LinearLayout(this);seekPanel.setOrientation(LinearLayout.VERTICAL);seekPanel.setPadding(dp(12),dp(7),dp(12),dp(5));seekPanel.setBackground(bg(0xD9000000,14));FrameLayout.LayoutParams skp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);skp.setMargins(dp(10),0,dp(10),dp(86));overlay.addView(seekPanel,skp);LinearLayout timeRow=new LinearLayout(this);timeRow.setGravity(Gravity.CENTER_VERTICAL);currentTime=new TextView(this);currentTime.setText("00:00");currentTime.setTextColor(-1);currentTime.setTextSize(11);totalTime=new TextView(this);totalTime.setText("00:00");totalTime.setTextColor(0xFFCBD5E1);totalTime.setTextSize(11);timeRow.addView(currentTime,new LinearLayout.LayoutParams(0,-2,1));timeRow.addView(totalTime);seekPanel.addView(timeRow);timeline=new SeekBar(this);timeline.setMax(1000);timeline.setPadding(0,0,0,0);seekPanel.addView(timeline,new LinearLayout.LayoutParams(-1,dp(28)));timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean from){if(from&&player!=null){long d=player.getDuration();if(d>0)currentTime.setText(formatTime(d*p/1000));}}public void onStartTrackingTouch(SeekBar b){draggingTimeline=true;ui.removeCallbacks(hideControls);}public void onStopTrackingTouch(SeekBar b){if(player!=null){long d=player.getDuration();if(d>0)player.seekTo(d*b.getProgress()/1000);}draggingTimeline=false;showControls(true);}});}
- if(live){TextView prev=btn("◀ پێشوو");bottom.addView(prev,new LinearLayout.LayoutParams(0,-2,1));prev.setOnClickListener(v->switchChannel(-1));}
- if(!live){TextView back10=btn("↶ 10");bottom.addView(back10);back10.setTextSize(12);back10.setOnClickListener(v->seekBy(-10000));}
- TextView dim=btn("☾");bottom.addView(dim);dim.setOnClickListener(v->changeBrightness(-.12f));
- TextView play=btn("Ⅱ / ▶");bottom.addView(play);play.setOnClickListener(v->{if(player==null)return;if(player.isPlaying())player.pause();else player.play();showControls(true);});
- if(!live){TextView forward10=btn("10 ↷");bottom.addView(forward10);forward10.setTextSize(12);forward10.setOnClickListener(v->seekBy(10000));}
- TextView bright=btn("☀");bottom.addView(bright);bright.setOnClickListener(v->changeBrightness(.12f));
- if(live){TextView next=btn("پێشەوە ▶");bottom.addView(next,new LinearLayout.LayoutParams(0,-2,1));next.setOnClickListener(v->switchChannel(1));}
- TextView fs=btn("⛶");bottom.addView(fs);fs.setOnClickListener(v->setFs(!fullscreen));
- setContentView(root);root.setOnClickListener(v->showControls(!controlsVisible));pv.setOnClickListener(v->showControls(!controlsVisible));
- player=new ExoPlayer.Builder(this).build();pv.setPlayer(player);player.setMediaItem(MediaItem.fromUri(source));player.addListener(new Player.Listener(){@Override public void onPlaybackStateChanged(int state){if(state==Player.STATE_ENDED&&!live&&key!=null&&!key.isEmpty())getSharedPreferences("vk_local",0).edit().remove("pos_"+key).apply();}@Override public void onPlayerError(androidx.media3.common.PlaybackException e){Toast.makeText(PlayerActivity.this,"کێشە لە پەخش: "+e.getMessage(),Toast.LENGTH_LONG).show();}});player.prepare();if(!live)ui.post(progressTick);if(!live&&key!=null&&!key.isEmpty()){long pos=getSharedPreferences("vk_local",0).getLong("pos_"+key,getIntent().getLongExtra("resume",0));if(pos>0)player.seekTo(pos);}player.play();showControls(true);}
+ void buildPlayer(){
+  root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
+  pv=new PlayerView(this);pv.setBackgroundColor(Color.BLACK);pv.setUseController(false);pv.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);pv.setKeepScreenOn(true);
+  root.addView(pv,new FrameLayout.LayoutParams(-1,-1));
+  overlay=new FrameLayout(this);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
+  top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(10),dp(8),dp(10),dp(8));top.setBackground(bg(0xB8000000,18));
+  FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tp.setMargins(dp(10),dp(10),dp(10),0);overlay.addView(top,tp);
+  TextView back=btn("‹");top.addView(back,new LinearLayout.LayoutParams(dp(42),dp(42)));back.setOnClickListener(v->finish());
+  LinearLayout names=new LinearLayout(this);names.setOrientation(1);names.setPadding(dp(10),0,dp(8),0);
+  title=new TextView(this);title.setText(name);title.setTextColor(-1);title.setTextSize(15);title.setTypeface(null,1);title.setMaxLines(1);
+  subtitle=new TextView(this);subtitle.setText(live?"● LIVE":"VIDEO");subtitle.setTextColor(0xFF34D399);subtitle.setTextSize(10);
+  names.addView(title);names.addView(subtitle);top.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+  if(live){TextView list=btn("☷");top.addView(list,new LinearLayout.LayoutParams(dp(42),dp(42)));list.setOnClickListener(v->showChannelList());}
+  bottom=new LinearLayout(this);bottom.setOrientation(1);bottom.setPadding(dp(14),dp(12),dp(14),dp(12));bottom.setBackground(bg(0xD9000000,20));
+  FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);bp.setMargins(dp(10),0,dp(10),dp(12));overlay.addView(bottom,bp);
+  if(!live){
+   LinearLayout timeRow=new LinearLayout(this);timeRow.setGravity(Gravity.CENTER_VERTICAL);
+   currentTime=new TextView(this);currentTime.setText("00:00");currentTime.setTextColor(-1);currentTime.setTextSize(11);
+   totalTime=new TextView(this);totalTime.setText("--:--");totalTime.setTextColor(0xFFCBD5E1);totalTime.setTextSize(11);
+   timeRow.addView(currentTime,new LinearLayout.LayoutParams(0,-2,1));timeRow.addView(totalTime);bottom.addView(timeRow);
+   timeline=new SeekBar(this);timeline.setMax(1000);timeline.setPadding(0,dp(2),0,dp(2));
+   bottom.addView(timeline,new LinearLayout.LayoutParams(-1,dp(34)));
+   timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+    public void onProgressChanged(SeekBar b,int p,boolean from){if(from&&player!=null){long d=player.getDuration();if(d>0)currentTime.setText(formatTime(d*p/1000));}}
+    public void onStartTrackingTouch(SeekBar b){draggingTimeline=true;ui.removeCallbacks(hideControls);}
+    public void onStopTrackingTouch(SeekBar b){if(player!=null){long d=player.getDuration();if(d>0)player.seekTo(d*b.getProgress()/1000);}draggingTimeline=false;showControls(true);}
+   });
+  }
+  LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setOrientation(LinearLayout.HORIZONTAL);
+  if(live){TextView prev=btn("⏮");controls.addView(prev,new LinearLayout.LayoutParams(0,dp(48),1));prev.setOnClickListener(v->switchChannel(-1));}
+  if(!live){TextView back10=btn("↶\n10");controls.addView(back10,new LinearLayout.LayoutParams(0,dp(52),1));back10.setOnClickListener(v->seekBy(-10000));}
+  TextView volume=btn("🔊");controls.addView(volume,new LinearLayout.LayoutParams(0,dp(52),1));volume.setOnClickListener(v->showAudioSettings());
+  TextView play=btn("▶");play.setTextSize(22);play.setBackground(bg(0xFF6D28D9,28));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(0,dp(56),1.25f);pp.setMargins(dp(5),0,dp(5),0);controls.addView(play,pp);
+  play.setOnClickListener(v->{if(player==null)return;if(player.isPlaying()){player.pause();play.setText("▶");}else{player.play();play.setText("Ⅱ");}showControls(true);});
+  if(!live){TextView forward10=btn("10\n↷");controls.addView(forward10,new LinearLayout.LayoutParams(0,dp(52),1));forward10.setOnClickListener(v->seekBy(10000));}
+  TextView speed=btn("1.0×");controls.addView(speed,new LinearLayout.LayoutParams(0,dp(52),1));speed.setOnClickListener(v->cycleSpeed(speed));
+  TextView fs=btn("⛶");controls.addView(fs,new LinearLayout.LayoutParams(0,dp(52),1));fs.setOnClickListener(v->setFs(!fullscreen));
+  if(live){TextView next=btn("⏭");controls.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));next.setOnClickListener(v->switchChannel(1));}
+  bottom.addView(controls);
+  setContentView(root);
+  root.setOnClickListener(v->showControls(!controlsVisible));pv.setOnClickListener(v->showControls(!controlsVisible));
+  player=new ExoPlayer.Builder(this).build();pv.setPlayer(player);
+  player.addListener(new Player.Listener(){
+   @Override public void onIsPlayingChanged(boolean playing){play.setText(playing?"Ⅱ":"▶");}
+   @Override public void onPlaybackStateChanged(int state){if(state==Player.STATE_ENDED&&!live&&key!=null&&!key.isEmpty())getSharedPreferences("vk_local",0).edit().remove("pos_"+key).apply();}
+   @Override public void onPlayerError(androidx.media3.common.PlaybackException e){Toast.makeText(PlayerActivity.this,"کێشە لە پەخش: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+  });
+  player.setMediaItem(MediaItem.fromUri(source));player.prepare();
+  if(!live)ui.post(progressTick);
+  if(!live&&key!=null&&!key.isEmpty()){long pos=getSharedPreferences("vk_local",0).getLong("pos_"+key,getIntent().getLongExtra("resume",0));if(pos>0)player.seekTo(pos);}
+  player.play();showControls(true);
+ }
+ void cycleSpeed(TextView button){if(player==null)return;float[] rates={0.5f,0.75f,1f,1.25f,1.5f,2f};float current=player.getPlaybackParameters().speed;int next=0;for(int i=0;i<rates.length;i++)if(Math.abs(rates[i]-current)<0.02f){next=(i+1)%rates.length;break;}player.setPlaybackSpeed(rates[next]);button.setText(rates[next]+"×");showControls(true);}
+ void showAudioSettings(){
+  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(18),dp(8),dp(18),dp(4));
+  TextView vl=new TextView(this);vl.setText("دەنگ");vl.setTextColor(Color.WHITE);panel.addView(vl);
+  SeekBar vol=new SeekBar(this);vol.setMax(100);android.media.AudioManager am=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);int max=am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC),now=am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);vol.setProgress(max==0?0:now*100/max);panel.addView(vol);
+  vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean u){if(u)am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC,Math.round(max*p/100f),0);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+  TextView bl=new TextView(this);bl.setText("ڕووناکی شاشە");bl.setTextColor(Color.WHITE);panel.addView(bl);
+  SeekBar bri=new SeekBar(this);bri.setMax(100);bri.setProgress(Math.round(brightness*100));panel.addView(bri);
+  bri.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean u){if(u){brightness=Math.max(.08f,p/100f);WindowManager.LayoutParams a=getWindow().getAttributes();a.screenBrightness=brightness;getWindow().setAttributes(a);getPreferences(0).edit().putFloat("brightness",brightness).apply();}}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+  new AlertDialog.Builder(this).setTitle("ڕێکخستنی پلەیەر").setView(panel).setPositiveButton("تەواو",null).show();showControls(true);
+ }
  String formatTime(long ms){if(ms<0||ms==androidx.media3.common.C.TIME_UNSET)return "00:00";long sec=ms/1000;long h=sec/3600,m=(sec%3600)/60,r=sec%60;return h>0?String.format(Locale.US,"%d:%02d:%02d",h,m,r):String.format(Locale.US,"%02d:%02d",m,r);}
  void seekBy(long delta){if(player==null||live)return;long d=player.getDuration();if(d==androidx.media3.common.C.TIME_UNSET||d<=0)return;long p=Math.max(0,Math.min(d,player.getCurrentPosition()+delta));player.seekTo(p);updateTimeline();showControls(true);}
  void updateTimeline(){if(live||player==null||timeline==null||draggingTimeline)return;long d=player.getDuration(),p=player.getCurrentPosition();if(d<=0||d==androidx.media3.common.C.TIME_UNSET){currentTime.setText(formatTime(Math.max(0,p)));totalTime.setText("--:--");return;}timeline.setProgress((int)Math.min(1000,p*1000/d));currentTime.setText(formatTime(p));totalTime.setText(formatTime(d));}
