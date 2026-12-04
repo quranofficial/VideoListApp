@@ -210,9 +210,32 @@ public class MainActivity extends AppCompatActivity {
             String name=n.getText().toString().trim(), url=u.getText().toString().trim();
             if (name.isEmpty() || url.isEmpty()) { toast("ناو و لینک پڕ بکەرەوە"); return; }
             if (!(url.startsWith("https://") || url.startsWith("http://"))) { toast("لینکەکە دروست نییە"); return; }
+            if (isYouTubeUrl(url)) {
+                new AlertDialog.Builder(this)
+                    .setTitle("YouTube Link")
+                    .setMessage("ئەمە لینکی YouTube ـە. تەنها ئەگەر خاوەنی ڤیدیۆکەیت یان مۆڵەتی داگرتنت هەیە زیادیکە. ئەپەکە ئەم لینکە وەک MP4 ناگۆڕێت؛ پەخشی لە ڕێگەی YouTube دەکرێت. بۆ داگرتنی ڤیدیۆی خۆت YouTube Studio بەکاربهێنە.")
+                    .setNegativeButton("پاشگەزبوونەوە", null)
+                    .setNeutralButton("YouTube Studio", (d,w) -> {
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://studio.youtube.com/"))); }
+                        catch (Exception e) { toast("نەتوانرا YouTube Studio بکرێتەوە"); }
+                    })
+                    .setPositiveButton("زیادکردنی لینک", (d,w) -> { dialog.dismiss(); addItem(name,url); })
+                    .show();
+                return;
+            }
             dialog.dismiss(); addItem(name,url);
         }));
         dialog.show();
+    }
+
+    boolean isYouTubeUrl(String url) {
+        try {
+            String host = Uri.parse(url).getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            return host.equals("youtube.com") || host.endsWith(".youtube.com")
+                || host.equals("youtu.be") || host.endsWith(".youtu.be");
+        } catch (Exception e) { return false; }
     }
 
     void addItem(String name, String url) {
