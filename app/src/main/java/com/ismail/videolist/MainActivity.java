@@ -200,7 +200,7 @@ public class MainActivity extends AppCompatActivity {
         box.setPadding(dp(8), dp(8), dp(8), 0);
         box.setOrientation(LinearLayout.VERTICAL);
         EditText n = new EditText(this); n.setHint("ناوی ڤیدیۆ"); n.setSingleLine(true);
-        EditText u = new EditText(this); u.setHint("لینکی ڤیدیۆ (MP4 / M3U8)");
+        EditText u = new EditText(this); u.setHint("لینکی ڕاستەوخۆ (MP4 / M3U8 / googlevideo)");
         u.setSingleLine(true); u.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(n); box.addView(u);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("زیادکردنی ڤیدیۆ")
@@ -212,14 +212,13 @@ public class MainActivity extends AppCompatActivity {
             if (!(url.startsWith("https://") || url.startsWith("http://"))) { toast("لینکەکە دروست نییە"); return; }
             if (isYouTubeUrl(url)) {
                 new AlertDialog.Builder(this)
-                    .setTitle("YouTube Link")
-                    .setMessage("ئەمە لینکی YouTube ـە. تەنها ئەگەر خاوەنی ڤیدیۆکەیت یان مۆڵەتی داگرتنت هەیە زیادیکە. ئەپەکە ئەم لینکە وەک MP4 ناگۆڕێت؛ پەخشی لە ڕێگەی YouTube دەکرێت. بۆ داگرتنی ڤیدیۆی خۆت YouTube Studio بەکاربهێنە.")
-                    .setNegativeButton("پاشگەزبوونەوە", null)
-                    .setNeutralButton("YouTube Studio", (d,w) -> {
-                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://studio.youtube.com/"))); }
-                        catch (Exception e) { toast("نەتوانرا YouTube Studio بکرێتەوە"); }
+                    .setTitle("پێویستی بە لینکی MP4 هەیە")
+                    .setMessage("ئەمە لینکی ڕاستەوخۆی YouTube ـە، نەک لینکی MP4. لە SaveFrom یان خزمەتگوزارییەکی مۆڵەتپێدراو لینکەکە بگۆڕە بۆ لینکی ڕاستەوخۆی MP4، پاشان ئەو لینکەی دروستبوو لێرە دابنێ. لینکی googlevideo کە mime=video%2Fmp4 ـی تێدایە دەتوانرێت وەک MP4 زیاد و دابگیرێت. تەنها بۆ ڤیدیۆی خۆت یان ئەوەی مۆڵەتی داگرتنت هەیە.")
+                    .setNegativeButton("باشە", null)
+                    .setPositiveButton("کردنەوەی SaveFrom", (d,w) -> {
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://en1.savefrom.net/1-youtube-video-downloader-22wW/"))); }
+                        catch (Exception e) { toast("نەتوانرا SaveFrom بکرێتەوە"); }
                     })
-                    .setPositiveButton("زیادکردنی لینک", (d,w) -> { dialog.dismiss(); addItem(name,url); })
                     .show();
                 return;
             }
